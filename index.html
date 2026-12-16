@@ -916,7 +916,6 @@ html:has(#cg-card-viewer[open]) { overflow:hidden }
 @media (max-width: 799px) { .lede { font-size: clamp(14px, 4vw, 16px); letter-spacing: -.022em; width: max(100%, 140px); } }
 .illustration .guide-art { display: block; width: 100%; height: 100%; border: 0; }
 #deck-size { --guide-reader: progress; --guide-ydk: "I2NyZWF0ZWQgYnkga2FpDQojbWFpbg0KNzM2MDI5NjUNCjczNjAyOTY1DQo3MzYwMjk2NQ0KMzc2Mjk3MDMNCjM3NjI5NzAzDQozNzYyOTcwMw0KNzQwMTg4MTINCjc0MDE4ODEyDQo3NDAxODgxMg0KMjUxMQ0KNjA5OTA3NDANCjYwOTkwNzQwDQo2MDk5MDc0MA0KNDc2MDU1NzcNCjQ3NjA1NTc3DQo0NzYwNTU3Nw0KNDAzNjY2NjcNCjQwMzY2NjY3DQo0MjE0MTQ5Mw0KNDIxNDE0OTMNCjk0MTQ1MDIxDQo5MzYyNjQzDQo5MzYyNjQzDQo5MzYyNjQzDQo2MzUxMTQ3DQo5MjcxNDUxNw0KOTI3MTQ1MTcNCjkyNzE0NTE3DQo1MzgwOTc5DQo4MTQ5NzI4NQ0KMjM0NzY1Ng0KMjUwOTY5MDkNCjI1MDk2OTA5DQoyNTA5NjkwOQ0KMzA3NDg0NzUNCjMwNzQ4NDc1DQo4MDEwMTg5OQ0KODAxMDE4OTkNCjgwMTAxODk5DQozMzQwNzEyNQ0KI2V4dHJhDQo3MzA5MDU4Ng0KNzMwOTA1ODYNCjIwMTQ1Njg1DQo0MDY3Mzg1Mw0KMzI1MzAwNDMNCjEyMDE0NDA0DQo1MTQ5NzQwOQ0KNzExNjY0ODENCjM3OTAwNjINCjk0ODY5NTkNCjQxNzYzMTQxDQo1NDc1Nzc1OA0KMTY0MTg4Mg0KMTA5NjA0MTkNCjMwMTM4NjE1DQohc2lkZQ0KNDIxNDE0OTMNCjg0MTkyNTgwDQo4NDE5MjU4MA0KODQxOTI1ODANCjI3MjA0MzExDQoxMDIzODANCjEwMjM4MA0KMjM4OTgwMjENCjIzODk4MDIxDQo5NjQ3NDgwMA0KOTY0NzQ4MDANCjk2NDc0ODAwDQoyMjM3NzA5Mg0KNjM1MTE0Nw0KNzU3MzA0OTANCg=="; }
-/* Lovely's loading state travels with the cover, ahead of the artwork frame. */
 .illustration:has(> #guide-component) {
   position:relative;
   isolation:isolate;
@@ -947,6 +946,12 @@ html:has(#cg-card-viewer[open]) { overflow:hidden }
     animation:guide-cover-pulse 4.5s cubic-bezier(.3642,0,.6358,1) infinite;
   }
   .illustration:has(> #guide-component[data-art-painted])::before { animation-play-state:paused }
+}
+@media screen {
+  :scope::after {
+    content:""; display:block; grid-column:1/-1; height:clamp(48px,6vw,96px);
+    border-image:linear-gradient(#fff 20%,#faf9f6 94%) 0 fill // 0 50vw 2px;
+  }
 }
 
 }
