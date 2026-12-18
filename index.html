@@ -1992,23 +1992,51 @@ function createGameHost(localGame) {
     #raise-night iframe{display:block;width:100%;height:100%;border:none;inset:0;position:absolute;z-index:2}
     #raise-night [hidden]{display:none!important}
     #raise-night:not([data-playing]) iframe {opacity:0;pointer-events:none}
-    #raise-night .coins{display:flex;gap:11px;justify-content:center;margin:0 auto 20px}
-    #raise-night .coins i {display:block;width:23px;height:27px;border-radius:50%;border:2px solid #ffdb87;
-      box-shadow:inset 0 0 0 2px #9f4523,0 2px 0 #642418,0 0 21px #ffeb9c78;
-      background:linear-gradient(115deg,#d36b1b,#ffed91 43%,#fffcdb 50%,#ffac25 59%,#ffe88e)}
-    #raise-night .coins i:nth-child(2){animation-delay:-.23s}
-    #raise-night .coins i:nth-child(3){animation-delay:-.46s}
-    #raise-night section{padding:22px;max-width:min(88%,420px)}
-    #raise-night h2{color:inherit;font:inherit;letter-spacing:0;text-transform:none;margin:0 0 17px}
+    
+.rm-safety{
+  --edge:#ffd448;--ink:#1d0b11;--paper:#fff3cf;
+  font:800 clamp(12px,min(3.92vw,4.5vh),21px)/1.32 system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  position:relative;isolation:isolate;display:grid;justify-items:center;align-content:start;
+  letter-spacing:0;width:min(88vw,27.6em);box-sizing:border-box;color:var(--paper);
+  padding:0;margin:0 auto;
+  background:radial-gradient(ellipse at 50% 44%,#47202b 0,#200e19 63%,#0c0611 100%);
+  box-shadow:0 0 0 2px var(--ink),0 0 0 4px #f8ce6a,0 0 0 6px #541924,0 12px 38px #09030b99;
+  text-align:center;overflow:hidden
+}
+.rm-safety *{box-sizing:border-box}
+.rm-safety .rm-safety-cap{width:100%;height:.83em;background:repeating-linear-gradient(-55deg,var(--edge) 0 .78em,var(--ink) .8em 1.56em)}
+.rm-safety .rm-safety-top{width:100%;background:linear-gradient(100deg,#dc7310,#ffd135 20%,#ffec79 53%,#ffcb2f 80%,#df7210);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:1em;padding:.82em .6em .72em;border-top:2px solid var(--ink);border-bottom:.22em solid #a42116;box-shadow:0 2px 0 #ffbb54;position:relative;isolation:isolate}
+.rm-safety .rm-safety-top:before,.rm-safety .rm-safety-top:after{
+  content:"";position:absolute;inset:17% auto 17% 0;width:18%;z-index:-1;opacity:.6;background:#ce3d12;
+  clip-path:polygon(0 0,100% 40%,0 20%,0 42%,93% 50%,0 58%,0 81%,100% 60%,0 100%)}
+.rm-safety .rm-safety-top:after{left:auto;right:0;transform:scaleX(-1)}
+.rm-safety .rm-safety-top svg{width:5em;height:4.64em;display:block;filter:drop-shadow(0 .1em 0 #fffaad)}
+.rm-safety .rm-kanji{font-size:3.25em;font-weight:1000;line-height:1.08;letter-spacing:.044em;transform:skewX(-7deg);-webkit-text-stroke:.025em var(--ink);text-shadow:.035em .04em #fff79a}
+.rm-safety .rm-caution{margin-top:.26em;font:1000 .9em/.98 Arial,Helvetica,sans-serif;letter-spacing:.52em;padding-left:.52em;color:#fff5d3;padding-block:.2em;background:#ba1519;transform:skewX(-8deg)}
+.rm-safety .rm-safety-copy{margin:1.26em 0 .45em;text-align:center;white-space:nowrap}
+.rm-safety .rm-safety-copy [lang=ja]{letter-spacing:.028em;font-size:1.13em;font-weight:900;line-height:1.34}
+.rm-safety .rm-safety-copy [lang=en]{margin-top:.28em;font:700 1.07em/1.3 Arial,Helvetica,sans-serif;color:#fffaf1}
+.rm-safety .rm-safety-hint{display:flex;align-items:center;justify-content:center;gap:1.08em;margin:.63em 0 1.3em;color:var(--edge);text-align:left}
+.rm-safety .rm-safety-hint [lang=ja]{font-size:.87em;letter-spacing:.06em}
+.rm-safety .rm-safety-hint [lang=en]{font:700 .9em/1.2 Arial,Helvetica,sans-serif;letter-spacing:.03em}
+.rm-safety .rm-safety-hint span{font:1000 1.13em/1 Arial,sans-serif;display:grid;place-items:center;width:2.04em;height:2.04em;color:#260c08;isolation:isolate;position:relative}
+.rm-safety .rm-safety-hint span:before{content:'';position:absolute;inset:.05em;background:linear-gradient(145deg,#ffd75e,#fff8bd 43%,#e79412);transform:rotate(45deg);border:2px solid #713010;outline:1px solid #ffdd72;z-index:-1}
+@media(max-height:495px){
+ .rm-safety{font-size:clamp(11px,min(3.8vw,4.1vh),17px)}
+ .rm-safety .rm-safety-top{padding:.35em}
+ .rm-safety .rm-safety-copy{margin:.72em 0 .28em}
+ .rm-safety .rm-safety-hint{margin:.5em 0 .8em}
+}
+
+    #raise-night section{padding:12px 0;max-width:95%;max-height:98%;overflow:auto;overscroll-behavior:contain}
+    #raise-night h2{color:inherit;font:inherit;letter-spacing:0;text-transform:none;margin:20px auto 6px}
+    #raise-night .rm-safety{margin:8px auto}
+    #raise-night section[data-error] .rm-safety{display:none}
     #raise-night button,#raise-night a{cursor:pointer;padding:5px 14px;border:1px solid #ffed956b;background:#220918;
        color:#fff5bf;border-radius:7px;min-height:46px;display:inline-flex;align-items:center;
        text-decoration:none;font:inherit;box-sizing:border-box;margin:4px}
     #raise-night .skip{position:absolute;z-index:4;right:max(8px,env(safe-area-inset-right));
       top:max(8px,env(safe-area-inset-top));border-radius:50%;font-size:22px;width:46px;justify-content:center}
-    @media(prefers-reduced-motion:no-preference){
-      #raise-night .coins i{animation:raiseCoin 1.29s ease-in-out infinite}
-      @keyframes raiseCoin{50%{transform:translateY(-6px) rotateY(75deg)}}
-    }
     html:has(#raise-night[open]),body:has(#raise-night[open]){overflow:hidden;overscroll-behavior:none}
   `
   function end(back = true) {
@@ -2035,7 +2063,7 @@ function createGameHost(localGame) {
     const css = document.createElement('style')
     css.textContent = style
     const wait = document.createElement('section')
-    wait.innerHTML = '<div class="coins" aria-hidden="true"><i></i><i></i><i></i></div>'+
+    wait.innerHTML = "<div class=\"rm-safety\" role=\"note\">\n  <div class=\"rm-safety-cap\" aria-hidden=\"true\"></div>\n  <div class=\"rm-safety-top\">\n    <svg viewBox=\"0 0 112 104\" aria-hidden=\"true\" focusable=\"false\">\n      <path fill=\"#ffcf30\" stroke=\"#180c10\" stroke-width=\"4\" stroke-linejoin=\"round\" d=\"M47 9Q56 -4 65 9L108 85Q114 99 98 99H14Q-2 99 4 85Z\"/>\n      <path fill=\"none\" stroke=\"#210f10\" stroke-width=\"5\" stroke-linejoin=\"round\" d=\"M56 14L99 90H13Z\"/>\n      <path fill=\"#210f10\" d=\"M48 36Q56 33 64 36L60 65H52ZM49 77a7 7 0 1 0 14 0 7 7 0 1 0-14 0Z\"/>\n    </svg>\n    <div><div lang=\"ja\" class=\"rm-kanji\">ご注意</div><div class=\"rm-caution\" lang=\"en\">CAUTION</div></div>\n  </div>\n  <div class=\"rm-safety-copy\">\n    <div lang=\"ja\">光の点滅や画面の揺れがあります。</div>\n    <div lang=\"en\">Flashing lights and camera shake</div>\n  </div>\n  <div class=\"rm-safety-hint\"><span aria-hidden=\"true\">FX</span><div><div lang=\"ja\">演出の切り替え</div><div lang=\"en\">Motion settings</div></div></div>\n  <div class=\"rm-safety-cap\" aria-hidden=\"true\"></div>\n</div>"+
       '<h2 role="status">Raise Moon Casino</h2><div hidden><button type="button"></button></div>'
     const title = wait.querySelector('h2'), retry = wait.querySelector('button')
     retry.textContent = label('Retry','再試行')
@@ -2062,6 +2090,7 @@ function createGameHost(localGame) {
       q.port?.close()
       q.frame?.remove()
       q.ready = false
+      wait.removeAttribute('data-error')
       modal.removeAttribute('data-playing')
       title.textContent = 'Raise Moon Casino'
       retry.parentElement.hidden = true
@@ -2091,6 +2120,7 @@ function createGameHost(localGame) {
       }
       q.timer = setTimeout(() => {
         if (entry !== q || q.frame !== frame || q.ready) return
+        wait.setAttribute('data-error','')
         title.textContent = label('Still waiting for the game.','ゲームの読み込みに時間がかかっています。')
         retry.parentElement.hidden = false
       },12000)
