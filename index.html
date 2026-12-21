@@ -23,6 +23,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about: https://play.labrynth.info; img-src data: blob: https://labrynth.info/assets/guide/images/ https://labrynth.info/assets/social/ https://labrynth.info/favicon.svg https://labrynth.info/favicon.ico https://labrynth.info/apple-touch-icon.png; connect-src data: blob:; media-src data: blob:; worker-src blob:; font-src data:; style-src 'unsafe-inline' data:; script-src 'unsafe-inline' data: blob: https://labrynth.info/assets/guide/lovely-7b4c382981de5381.js; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raise Moon Labrynth · Player’s guide</title>
+<script>
+document.addEventListener("error", function retryGuideImage(event) {
+  const image = event.target;
+  const attr = image.localName === "image" ? "href" : image.localName === "img" ? "src" : null;
+  if (!attr) return;
+  const url = image.getAttribute(attr);
+  if (!/^\/assets\/guide\/images\/[a-f0-9]{20}\.(?:jpg|webp|png)$/.test(url)) return;
+  setTimeout(() => {
+    if (image.isConnected && image.getAttribute(attr) === url) image.setAttribute(attr, url + "?retry=1");
+  }, 750);
+}, true);
+</script>
 <script defer src="/assets/guide/lovely-7b4c382981de5381.js" integrity="sha256-e0w4KYHeU4GA+ttep1c+V/ntyJAnDhFcDMS/HDSyEaY=" fetchpriority="high"></script>
 
 <style>
