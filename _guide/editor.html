@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guide updates · Private desk</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/editor.css">
+<script defer src="/editor.js"></script>
+</head>
+<body>
+<header class="mast">
+  <span>Raise Moon Labrynth</span>
+  <div><a href="https://labrynth.info/updates/" target="_blank" rel="noreferrer">Public log ↗</a>
+  <button id="refresh">Refresh</button><button id="close">Close</button></div>
+</header>
+<section id="notice" role="status" aria-live="polite">Opening the published guide…</section>
+<main hidden>
+  <aside>
+    <h1>Guide updates</h1>
+    <button id="new" class="dark">New update <span>＋</span></button>
+    <h2>Private drafts</h2>
+    <div id="drafts"></div>
+    <h2>Published</h2>
+    <div id="entries"></div>
+  </aside>
+  <section id="desk">
+    <header class="line"><span id="mode">New update</span><span id="saved" role="status"></span></header>
+    <form id="edit" autocomplete="off">
+    <div class="two">
+      <label>Topic<select id="kind"></select></label>
+      <label>Effective date <small>optional</small><input type="date" id="effective"></label>
+    </div>
+    <label>Headline<input id="title" placeholder="What changed?"></label>
+    <label>For readers<textarea rows="5" id="body" placeholder="What led to the change? How does it affect the next game?"></textarea></label>
+    <section class="pick">
+      <label>Guide links<input id="target" type="search" placeholder="Find a chapter or section" aria-controls="results" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>
+      <div id="results" role="listbox" hidden></div>
+      <div id="targets"></div>
+    </section>
+    <section class="pick">
+      <label>Card art <small>optional · up to three</small><input id="card" type="search" placeholder="Find a card in the guide" aria-controls="faces" role="combobox" aria-autocomplete="list" aria-expanded="false"></label>
+      <div id="faces" role="listbox" hidden></div>
+      <div id="cards"></div>
+    </section>
+    <section id="references"><div id="links"></div><button type="button" id="add">＋ Add a source or video</button></section>
+    <section class="private"><label>Working notes <small>only on this computer</small><textarea id="private" rows="3" placeholder="Questions to test, cards to try or changes still to make"></textarea></label></section>
+    <div class="actions"><button type="button" id="discard" disabled>Discard draft</button><div>
+      <button type="button" id="save">Save draft</button><button type="button" id="review" class="dark">Review update →</button></div></div>
+    </form>
+  </section>
+</main>
+<dialog id="proof" aria-labelledby="proof-title">
+  <div class="line"><h2 id="proof-title">Public preview</h2><button id="phone" aria-pressed="false">Phone width</button><button id="back">Back to editing</button></div>
+  <iframe title="Update as readers will see it" sandbox="allow-same-origin" id="preview"></iframe>
+  <p id="where"></p>
+  <p>Publishing updates the change log and RSS feed. The deck and guide chapters stay as they are. Working notes stay on this computer.</p>
+  <div class="line"><span id="sending" role="status"></span><button class="dark" id="publish">Publish update</button></div>
+</dialog>
+<dialog id="removal" aria-labelledby="remove-title">
+  <h2 id="remove-title">Discard this private draft?</h2>
+  <p>Its working notes will also be removed. Published entries stay online.</p>
+  <div class="line"><button id="cancel">Keep draft</button><button id="remove" class="dark">Discard draft</button></div>
+</dialog>
+</body></html>

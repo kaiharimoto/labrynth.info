@@ -1,0 +1,166 @@
+"""Offline checks. These use a disposable repository, never a real remote."""
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from desk import Desk
+from guide import ADDRESS, ART_FILE, ENTRY_FILE, MARKS, SITE, feed, install, outputs, public_index, read, validate
+
+
+def git(folder, *args):
+    env = dict(os.environ, GIT_AUTHOR_NAME='Guide test', GIT_COMMITTER_NAME='Guide test',
+               GIT_COMMITTER_EMAIL='guide@example.org',GIT_AUTHOR_EMAIL='guide@example.org')
+    return subprocess.check_output(['git','-C',str(folder),*args],env=env,stderr=subprocess.PIPE)
+
+
+def fixture(folder):
+    # Include only this feature's sources, the guide and enough public art to exercise the full path.
+    repo = folder/'website'
+    repo.mkdir()
+    git(repo,'init','--quiet','--initial-branch=main')
+    for name in ['index.html','updates/index.html','updates/feed.xml',ENTRY_FILE,ART_FILE,'favicon.svg',
+                 *['_guide/'+x for x in ('navigation.css','navigation.js','updates.js','updates.css','guide.py')],
+                 'assets/updates/instrument-medium.woff2','assets/updates/instrument-regular.woff2']:
+        dest = repo/name
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes((SITE/name).read_bytes())
+    for image in (SITE/'assets/guide/images').iterdir():
+        if image.suffix not in ('.jpg','.webp','.png'): continue
+        dest = repo/'assets/guide/images'/image.name
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        try: os.link(image,dest)
+        except OSError: dest.write_bytes(image.read_bytes())
+    (repo/'.gitattributes').write_text('* -text\n',encoding='ascii')
+    git(repo,'add','.')
+    git(repo,'commit','-qm','Original')
+    origin = folder/'remote.git'
+    git(repo,'clone','--bare','--quiet','.',str(origin))
+    return origin
+
+
+def local(folder,origin):
+    desk = Desk(folder, str(origin))
+    desk.public.git('config','user.name','Guide test')
+    desk.public.git('config','user.email','guide@example.org')
+    desk.sync()
+    return desk
+
+
+def draft():
+    return {'fields':{'kind':'banlist','title':'Test the new list','body':'How the change affects opening hands.',
+                      'effective':'2091-01-01','targets':['d-the-math'],'cards':['25096909']},
+            'private':'PRIVATE_DRAFT_NEVER_UPLOAD'}
+
+
+class Site(unittest.TestCase):
+    def setUp(self):
+        self.page=read(SITE/'index.html')
+        self.items=json.loads(read(SITE/ENTRY_FILE))
+        self.targets,self.faces=public_index(SITE,self.page)
+
+    def test_reproducible_and_linked(self):
+        for path,text in outputs().items():
+            self.assertEqual(text==read(SITE/path),True,path+' differs')
+        self.assertEqual(self.page.count(MARKS[0]),2)
+        self.assertEqual(self.page.count('href="'+ADDRESS+'"'),1)
+        self.assertEqual(install(SITE,self.page,self.items[0])==self.page,True)
+        ids = [item['id'] for item in self.items]
+        for entry in self.items:
+            for target in entry['targets']:
+                self.assertEqual(self.page.count('id="'+target+'"'),1)
+        rss=ET.fromstring(read(SITE/'updates/feed.xml'))
+        self.assertEqual([x.text for x in rss.findall('./channel/item/guid')],[ADDRESS+'#update-'+key for key in ids])
+
+    def test_invalid_public_inputs(self):
+        for bad in [dict(id='../escape'),dict(kind='other'),dict(date='2091-12-30'),dict(effective='2027-02-29'),
+                    dict(title='   '),dict(cards=['unknown']),dict(targets=[]),dict(targets=['d-not-present']),
+                    dict(private='Never'),dict(links=[{'url':'javascript:alert(1)','text':'Try'}]),
+                    dict(links=[{'url':'https://x.com@somewhere.org','text':'Source'}])]:
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                validate([{**self.items[0],**bad}],self.targets,self.faces)
+        with self.assertRaises(ValueError):
+            validate(self.items*2,self.targets,self.faces)
+        with self.assertRaises(ValueError):
+            validate(self.items[::-1],self.targets,self.faces)
+
+    def test_untrusted_prose_is_text(self):
+        item={**self.items[0],'title':'A <bad> "title"','body':'</article><script>leak()</script> & <test>'}
+        result=outputs(SITE,[item])
+        self.assertNotIn('<script>leak()',result['updates/index.html'])
+        self.assertIn('&lt;script&gt;',result['updates/index.html'])
+        self.assertNotIn('<script>leak()',ET.fromstring(feed([item],self.targets)).findtext('./channel/item/description'))
+
+
+class PrivateDesk(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp=tempfile.TemporaryDirectory()
+        cls.folder=Path(cls.tmp.name)
+        cls.origin=fixture(cls.folder)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.desk=local(self.folder/self._testMethodName,self.origin)
+
+    def test_invalid_draft_is_ok_but_cannot_publish(self):
+        d=self.desk.save({'private':'An idea','fields':{'kind':'format'}})
+        self.assertEqual(self.desk.state()['drafts'][0],d)
+        with self.assertRaises(ValueError): self.desk.review(d)
+        with self.assertRaises(ValueError): self.desk.publish(d)
+        self.desk.discard(d)
+        self.assertFalse(self.desk.state()['drafts'])
+
+    def test_stale_edits_and_preview(self):
+        d=self.desk.save(draft())
+        d['fields']['title']='A stale test'
+        d=self.desk.save(d)
+        review=self.desk.review(d)
+        self.assertNotIn(d['private'], review['html'])
+        d2=self.desk.save({**d,'private':'New note'})
+        with self.assertRaises(ValueError): self.desk.save(d)
+        with self.assertRaises(ValueError): self.desk.discard(d)
+        with self.assertRaises(ValueError): self.desk.publish({**d2, 'review':review['review']})
+
+    def test_review_to_publication_and_conflict(self):
+        peer=local(self.folder/'competing',self.origin)
+        draft2=draft()
+        draft2['fields']['title']='Different note'
+        other=peer.save(draft2)
+        old=peer.review(other)
+        saved=self.desk.save(draft())
+        review=self.desk.review(saved)
+        result=self.desk.publish({**saved,'review':review['review']})
+        with self.assertRaises(ValueError): peer.publish({**other,'review':old['review']})
+        self.assertEqual(peer.state()['drafts'][0],other)
+        self.assertEqual(result['url'],review['url'])
+        state=self.desk.sync()
+        self.assertEqual(state['head'],result['commit'])
+        self.assertEqual(state['entries'][0]['effective'],'2091-01-01')
+        self.assertEqual(len(state['drafts']),0)
+        for name in [ENTRY_FILE,ART_FILE,'index.html','updates/index.html','updates/feed.xml']:
+            published=git(self.origin,'show','main:'+name).decode()
+            self.assertNotIn('PRIVATE_DRAFT_NEVER_UPLOAD',published)
+            self.assertNotIn('Different note',published)
+        entry=state['entries'][0]
+        edit=draft()
+        edit['fields']['body']='A correction.'
+        edit.update(source=entry['id'],head=state['head'])
+        new=self.desk.save(edit)
+        revision=self.desk.review(new)
+        self.assertEqual(review['url'],revision['url'])
+        self.desk.publish({**new,'review':revision['review']})
+        revised=self.desk.sync()
+        self.assertEqual(len(state['entries']),len(revised['entries']))
+        self.assertEqual(revised['entries'][0]['body'],'A correction.')
+        self.assertEqual(revised['entries'][0]['date'],entry['date'])
+
+
+if __name__=='__main__':
+    unittest.main()

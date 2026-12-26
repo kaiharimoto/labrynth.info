@@ -1,0 +1,84 @@
+@font-face{font-family:Instrument;src:url("/assets/updates/instrument-regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Instrument;src:url("/assets/updates/instrument-medium.woff2") format("woff2");font-weight:500;font-display:swap}
+:root{font:400 16px/1.48 Instrument,Arial,sans-serif;color:#151614;background:white;--dim:#646460;--hair:#dfdfda;--paper:#f8f8f5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{width:min(1150px,100% - 11vw);margin:auto;padding-bottom:60px}
+h1,h2,p,div{margin:0}
+a,button,input,textarea,select{font:inherit;color:inherit}
+button,a{text-decoration:none;cursor:pointer;font:500 14px Instrument,Arial,sans-serif;background:none;min-height:42px;border:0;padding:0}
+button:hover,a:hover{text-decoration:underline;text-underline-offset:4px}
+button:disabled{color:#787976;cursor:default;text-decoration:none}
+button.dark{padding:12px 20px;background:#171816;color:white}
+button.dark:hover{text-decoration:none;background:#373935}
+button.dark:disabled{background:#6c6c69}
+button:focus-visible,a:focus-visible,:is(input,textarea,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.mast,.line,.actions,.actions>div,.mast>div,#new{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.mast{font-size:14px;font-weight:500;min-height:78px;border-bottom:1px solid var(--hair)}
+.mast a{display:inline-flex;align-items:center}
+#notice{font-size:15px;margin-top:26px;overflow-wrap:anywhere}
+#notice:empty{margin:0}
+#notice.bad,#sending.bad,#saved.bad{color:#972508}
+#notice a{text-decoration:underline;text-underline-offset:3px}
+main{display:grid;grid-template-columns:minmax(225px,29%) minmax(0,1fr);gap:clamp(36px,8vw,138px);padding-top:56px}
+h1{font-size:clamp(28px,3.1vw,42px);line-height:1.1;font-weight:500;letter-spacing:-.04em}
+aside{align-self:start;position:sticky;top:24px;max-height:calc(100vh - 56px);overflow:auto;padding:3px 9px 10px 3px;scrollbar-width:thin}
+#new{margin-top:30px;width:100%;text-align:left}
+aside h2{font-weight:500;font-size:14px;margin-top:36px;margin-bottom:10px;color:var(--dim)}
+aside>div button{width:100%;text-align:left;border-top:1px solid var(--hair);padding:12px 2px;overflow-wrap:anywhere;font:400 16px/1.35 Instrument,sans-serif}
+aside>div button[aria-current]{border-color:currentColor;font-weight:500}
+aside>div button small{display:block;margin-bottom:3px}
+small,#saved,#sending,aside>div p,.note{color:var(--dim);font-size:13px;font-weight:400}
+label,.line{font-weight:500;font-size:14px}
+label{display:block}
+label small{margin-left:8px}
+input,select,textarea{display:block;width:100%;min-width:0;max-width:100%;font:400 17px/1.45 Instrument,Arial,sans-serif;background:white;border:0;border-radius:0;border-bottom:1px solid #b7b8b4;padding:9px 0;margin-top:4px}
+#title{font-size:24px;font-weight:500;letter-spacing:-.02em}
+input::placeholder,textarea::placeholder{color:#737471;opacity:1}
+select{cursor:pointer;min-height:44px}
+textarea{resize:vertical}
+#desk>.line{min-height:36px;padding:0 0 12px;border-bottom:1px solid var(--hair)}
+#edit>*{margin-top:26px}
+.two,.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
+.pick{position:relative}
+[role=listbox]{background:white;border:1px solid #bfc0bc;position:absolute;top:72px;width:100%;max-height:260px;overflow:auto;z-index:3;box-shadow:0 6px 12px #0001}
+[role=listbox]>div,#targets>div,#cards>div{display:flex;width:100%;gap:14px;align-items:center;min-height:44px;padding:8px 12px}
+[role=listbox]>div{cursor:pointer}
+[role=listbox]>div:is(:hover,[aria-selected=true]){background:#eeefeb}
+[role=listbox] p{padding:11px 12px;color:var(--dim);font-size:14px}
+#targets>div,#cards>div{padding:0;border-bottom:1px solid var(--hair);justify-content:space-between}
+.pick img{display:block;width:26px;height:auto;margin-block:5px}
+#cards>div span{flex:1}
+#cards button,#targets button,.pair button{min-width:38px;font-size:18px}
+#edit #references{margin-top:7px}
+.pair{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 38px;gap:10px;margin-top:20px}
+.private{background:var(--paper);padding:16px 20px}
+.private textarea{background:transparent;border:none;font-size:16px}
+.actions{margin-bottom:32px}
+#discard{color:var(--dim)}
+dialog{width:min(820px,95vw);padding:24px 32px;max-height:94dvh;background:white;color:inherit;border:1px solid var(--hair)}
+dialog::backdrop{background:#15171347}
+dialog h2{font:500 26px/1.25 Instrument,sans-serif;letter-spacing:-.02em}
+dialog p{margin-block:16px;font-size:15px;overflow-wrap:anywhere}
+dialog .line:last-child{border-top:1px solid var(--hair);padding-top:18px}
+dialog .dark{flex:none}
+#preview{display:block;border:0;margin:15px auto 0;width:100%;height:min(49dvh,470px);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+#phone{margin-inline-start:auto}
+#phone[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+#proof.compact #preview{max-width:390px;border-inline:1px solid var(--hair)}
+#removal{width:min(450px,95vw)}
+@media(max-width:800px){
+  body{width:calc(100% - 44px)}
+  .mast,.mast>div,.actions,.actions>div{gap:12px;flex-wrap:wrap}
+  main{grid-template-columns:1fr;padding-top:28px;gap:30px}
+  aside{position:static;max-height:280px}
+  #new{margin-top:16px}
+  aside h2{margin-top:20px}
+  .two{grid-template-columns:1fr;gap:20px}
+  .pair{grid-template-columns:minmax(0,1fr) 36px}
+  .pair label:nth-child(2){grid-column:1/2}
+  .pair button{grid-row:1/3;grid-column:2}
+  dialog{padding:16px}
+  dialog .line{flex-wrap:wrap;gap:12px}
+  #phone{display:none}
+}

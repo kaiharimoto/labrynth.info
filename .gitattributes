@@ -1,0 +1,4 @@
+# Keep the exported guide byte-exact, including existing mixed line endings.
+/index.html -text whitespace=cr-at-eol
+/_guide/* text eol=lf
+/updates/* text eol=lf

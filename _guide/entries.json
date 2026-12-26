@@ -1,0 +1,43 @@
+[
+  {
+    "id": "masterclass",
+    "date": "2026-12-24",
+    "kind": "video",
+    "title": "The masterclass is on YouTube",
+    "body": "In 28 chapters, I explain the ratios in my December list, play out an opening hand and work through a Toon board with Simultaneous Equation Cannons.",
+    "targets": ["d-the-deck-on-one-page"],
+    "links": [
+      {"text": "Watch the masterclass", "url": "https://youtu.be/W8K6kpkBQrk"},
+      {"text": "21:00 · Equation Cannons", "url": "https://youtu.be/W8K6kpkBQrk?t=1260"},
+      {"text": "25:38 · Solving the Toon board", "url": "https://youtu.be/W8K6kpkBQrk?t=1538"}
+    ],
+    "cards": ["2347656", "73090586"]
+  },
+  {
+    "id": "toon-board",
+    "date": "2026-12-13",
+    "kind": "matchups",
+    "title": "The Toon board, counted both ways",
+    "body": "The new example starts at seven cards. Perfect Toon World drops the count to six whichever monster it hides. If Funny Dark Rabbit stays, I can match its Level 4 with Cannons. If only Evil Box stays, I miss.",
+    "targets": ["d-mastery/toon-choice", "d-matchups/toon-world"],
+    "cards": ["45536531", "8915275"]
+  },
+  {
+    "id": "deck-by-role",
+    "date": "2026-12-13",
+    "kind": "deck",
+    "title": "The full list, grouped by job",
+    "body": "The deck now opens with all 70 cards in one view. The groups underneath show which pairs put a Trap in play on turn zero and which Traps I want to hit.",
+    "targets": ["d-the-deck-on-one-page/what-this-deck-is-in-one-sentence", "d-how-this-deck-wins-the-theory"],
+    "cards": ["73602965", "60990740", "9362643"]
+  },
+  {
+    "id": "fundamentals-and-mastery",
+    "date": "2026-12-12",
+    "kind": "guide",
+    "title": "Fundamentals and Mastery",
+    "body": "Chapters 04–11 build from the list and opening odds to the matchups that shape my card choices. From chapter 12, the quick reference leads straight to the play, ruling or siding decision in question.",
+    "targets": ["d-start-here", "d-mastery", "d-going-second/the-lookup-table-for-this-extra-deck"],
+    "cards": ["25096909"]
+  }
+]
