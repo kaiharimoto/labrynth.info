@@ -189,7 +189,12 @@ class Desk:
         site = self.folder/head
         entries = json.loads(read(site/ENTRY_FILE))
         targets,faces = public_index(site,read(site/'index.html'))
-        validate(entries,targets,faces)
+        # A re-export can retire several chapter IDs at once. The desk must
+        # still open. Accept those old IDs only while reading the snapshot,
+        # never when rendering, reviewing or publishing an entry.
+        retired = {key for item in entries for key in item.get('targets',[])
+                   if isinstance(key,str) and key not in targets and re.fullmatch(r'd-[\w./-]+',key)}
+        validate(entries,targets.keys() | retired,faces)
         self.head,self.site,self.entries,self.targets,self.faces = head,site,entries,targets,faces
         self.pending.clear()
 
@@ -299,6 +304,44 @@ class Desk:
         content = outputs(self.site,items)
         content[ENTRY_FILE]=pretty(items)
         return entry,content
+
+    def prepare_links(self, changes):
+        """Only move retired destinations. All public copy, dates and permalinks stay put."""
+        check(self.head and not self.last_problem, 'Refresh the guide before repairing links.')
+        old = {t for e in self.entries for t in e['targets'] if t not in self.targets}
+        check(old and isinstance(changes,dict) and set(changes)==old
+              and all(isinstance(v,str) and v in self.targets for v in changes.values()),
+              'Choose a current passage for each retired link.')
+        items, repaired = [], []
+        for entry in self.entries:
+            if old.intersection(entry['targets']):
+                links=list(dict.fromkeys(changes.get(x,x) for x in entry['targets']))
+                entry={**entry, 'targets':links}
+                repaired.append(entry)
+            items.append(entry)
+        content=outputs(self.site,items)
+        content[ENTRY_FILE]=pretty(items)
+        return repaired,content
+
+    def review_links(self, doc):
+        check(self.head==doc.get('head'), 'The guide changed. Refresh before replacing links.')
+        changes=doc.get('changes')
+        repaired,content=self.prepare_links(changes)
+        token=secrets.token_hex(20)
+        self.pending['links']=(token,self.head,dict(changes),digest(content),time.monotonic())
+        return {'review':token, 'count':len(repaired),
+                'html':render(self.site,repaired,self.targets,self.faces,specimen=True)}
+
+    def publish_links(self, doc):
+        with writer_lock(self.folder):
+            proof=self.pending.pop('links',None)
+            check(proof and proof[:2]==(doc.get('review'),self.head) and time.monotonic()-proof[4]<900,
+                  'Review the updated links before publishing.')
+            repaired,content=self.prepare_links(proof[2])
+            check(digest(content)==proof[3], 'The preview changed. Review the updated links again.')
+            commit=self.public.push(self.head,content,'restore guide links')
+            self.last_problem='The links were sent. Refresh before publishing again.'
+            return {'url':entry_url(repaired[0]),'commit':commit}
 
     def review(self, doc):
         saved = self.latest(doc)

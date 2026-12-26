@@ -3,7 +3,13 @@ $ErrorActionPreference = 'Stop'
 $source = Split-Path -Parent $PSScriptRoot
 $parent = Join-Path $env:LOCALAPPDATA 'Labrynth\Guide updates'
 $install = Join-Path $parent 'desk'
-$python = (Get-Command pythonw.exe -CommandType Application).Source
+$launchers = @(Get-Command pythonw.exe -CommandType Application | Select-Object -ExpandProperty Source)
+# Prefer a standalone installation over a Store alias or another app's virtual environment.
+$python = $launchers | Where-Object { $_ -notmatch '\\WindowsApps\\' -and -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent (Split-Path -Parent $_)) 'pyvenv.cfg')) } | Select-Object -First 1
+if (-not $python) { $python = $launchers[0] }
+$check = Join-Path (Split-Path -Parent $python) 'python.exe'
+& $check -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+if ($LASTEXITCODE -ne 0) { throw 'This editor needs Python 3.10 or newer.' }
 $null = Get-Command git.exe -CommandType Application
 $shortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Labrynth - Guide updates.lnk'
 $target = Join-Path $install '_guide\editor.py'

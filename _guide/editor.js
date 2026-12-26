@@ -218,7 +218,7 @@
     $('links').replaceChildren();
     (note.fields.links||[]).forEach(linkRow);
     $('discard').disabled = !note.key;
-    $('review').disabled = !!data.problem;
+    $('review').disabled = !!data.problem || data.missing.length>0;
     say(note.key?'Saved on this computer':'',false,'saved');
     displayList();
     ui.hidden = false;
@@ -276,11 +276,36 @@
       $('desk').scrollIntoView({block:'nearest'});
     });
   }
+  function showRepairs() {
+    const panel=$('destinations'), missing=new Map();
+    panel.replaceChildren();
+    for (const entry of data.entries) {
+      for (const id of entry.targets) {
+        if (Object.hasOwn(data.targets,id)) continue;
+        if (!missing.has(id)) missing.set(id,[]);
+        missing.get(id).push(entry.title);
+      }
+    }
+    $('repairs').hidden=missing.size===0;
+    $('check-links').disabled=!!data.problem;
+    for (const [id,titles] of missing) {
+      const label=node('label',titles.join(' · '));
+      const select=node('select');
+      select.dataset.old=id;
+      select.append(new Option('Choose the replacement passage',''));
+      for (const [key,item] of Object.entries(data.targets)) {
+        select.append(new Option(item.number+(item.chapter?'  ':'  –  ')+item.name, key));
+      }
+      label.append(node('small',id.replace(/^d-/,'').replaceAll('-',' ').replaceAll('/',' → ')),select);
+      panel.append(label);
+    }
+  }
   async function sync(key) {
     say('Checking the published guide…');
     data = await api('sync');
     draw(data.drafts.find(d=>d.key===key) || data.drafts[0] || makeDraft());
-    say(data.problem || (data.missing.length?'An update points to a removed section. Select the entry marked Link missing and choose its new passage.':''),!!data.problem || !!data.missing.length);
+    showRepairs();
+    say(data.problem || (data.missing.length?'Restore the links above the editor before publishing an update.':''),!!data.problem || !!data.missing.length);
   }
   $('edit').addEventListener('submit',e=>e.preventDefault());
   $('edit').addEventListener('input',e=>{
@@ -305,21 +330,32 @@
     say('Private draft discarded.');
   });
   $('refresh').onclick=()=>run(async()=>{if (note) await flush(); await sync(note?.key);});
-  $('review').onclick=()=>run(async()=>{
-    await flush();
-    if (!note.key) throw Error('Start with a headline, a reason and an affected passage.');
-    proof=await api('review',note);
-    $('where').textContent=proof.date+' · '+proof.url;
+  function openProof(result, links=false) {
+    proof={...result, links};
+    $('proof-title').textContent=links?'Updated links':'Public preview';
+    $('where').textContent=links?
+      'Only links will change in '+result.count+(result.count===1?' update.':' updates.'):
+      proof.date+' · '+proof.url;
     $('proof').classList.remove('compact');
     $('phone').setAttribute('aria-pressed','false');
     $('preview').srcdoc=proof.html;
     $('publish').disabled=$('back').disabled=false;
-    $('publish').textContent=note.source?'Publish revision':'Publish update';
+    $('publish').textContent=links?'Publish links':note.source?'Publish revision':'Publish update';
     say('',false,'sending');
     $('proof').showModal();
+  }
+  $('check-links').onclick=()=>run(async()=>{
+    await flush();
+    const changes=Object.fromEntries(Array.from($('destinations').querySelectorAll('select'),s=>[s.dataset.old,s.value]));
+    openProof(await api('review_links',{head:data.head,changes}),true);
+  });
+  $('review').onclick=()=>run(async()=>{
+    await flush();
+    if (!note.key) throw Error('Start with a headline, a reason and an affected passage.');
+    openProof(await api('review',note));
   });
   function resizeProof() {
-    const entry = $('preview').contentDocument?.querySelector('article');
+    const entry = $('preview').contentDocument?.querySelector('.entries');
     if (entry) $('preview').style.height = Math.min(innerHeight*.49,entry.offsetHeight+28)+'px';
   }
   $('preview').onload=()=>{
@@ -335,17 +371,19 @@
   $('proof').addEventListener('cancel',e=>{if ($('back').disabled) e.preventDefault();});
   $('publish').onclick=()=>run(async()=>{
     $('publish').disabled=$('back').disabled=true;
-    say('Sending the reviewed entry…',false,'sending');
+    say(proof.links?'Sending the reviewed links…':'Sending the reviewed entry…',false,'sending');
     let receipt;
+    const keep=proof.links?note.key:null;
     try {
-      receipt=await api('publish',{key:note.key,revision:note.revision,review:proof.review});
+      receipt=proof.links ? await api('publish_links',{review:proof.review}) :
+        await api('publish',{key:note.key,revision:note.revision,review:proof.review});
     } catch(error) {
       $('back').disabled=false;
       say(error.message,true,'sending');
       return;
     }
     $('proof').close();
-    try {await sync();} catch {
+    try {await sync(keep);} catch {
       ui.hidden=true;
     }
     const link=node('a','Open the update ↗');

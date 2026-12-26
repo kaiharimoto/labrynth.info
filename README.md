@@ -45,7 +45,10 @@ The only editorial source in this repository is the reviewed, newest-first list 
 `_guide/entries.json`. The IDs are permanent even if a title changes. Never stage drafts. The stored card
 references in `_guide/card-faces.json` let an older entry retain its image if that card leaves the list.
 Keep those image files when pruning assets. Chapter titles and numbers are resolved from the current
-guide's heading IDs. Correct any missing target before publishing.
+guide's heading IDs. Correct any missing target before publishing. If the guide was already published
+with retired headings, use **Refresh** in the desk. **Restore guide links** appears only when needed.
+Pick the new destinations, review all affected entries and publish just the links in one pass.
+This keeps the original dates and share links. It never posts a private draft.
 
 Keep the public link named **Guide updates** pointing to `https://labrynth.info/updates/` in the Start here
 chapter. Newer home templates promote it to the navigation bar. After a fresh site export, run the same

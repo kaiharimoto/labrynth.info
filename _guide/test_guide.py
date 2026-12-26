@@ -17,7 +17,7 @@ def git(folder, *args):
     return subprocess.check_output(['git','-C',str(folder),*args],env=env,stderr=subprocess.PIPE)
 
 
-def fixture(folder):
+def fixture(folder,retired=None):
     # Include only this feature's sources, the guide and enough public art to exercise the full path.
     repo = folder/'website'
     repo.mkdir()
@@ -28,6 +28,11 @@ def fixture(folder):
         dest = repo/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes((SITE/name).read_bytes())
+    if retired:
+        items=json.loads(read(repo/ENTRY_FILE))
+        for index,key in enumerate(retired):
+            items[index]['targets'][0]=key
+        (repo/ENTRY_FILE).write_text(json.dumps(items),encoding='utf8')
     for image in (SITE/'assets/guide/images').iterdir():
         if image.suffix not in ('.jpg','.webp','.png'): continue
         dest = repo/'assets/guide/images'/image.name
@@ -116,6 +121,29 @@ class PrivateDesk(unittest.TestCase):
         with self.assertRaises(ValueError): self.desk.publish(d)
         self.desk.discard(d)
         self.assertFalse(self.desk.state()['drafts'])
+
+    def test_retired_links_can_be_fixed_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            fixes={'d-before/the-list':'d-the-deck-on-one-page','d-old/toon':'d-mastery/toon-choice'}
+            desk=local(folder/'private',fixture(folder,fixes))
+            state=desk.state()
+            self.assertEqual(len(state['missing']),2)
+            saved=desk.save(draft())
+            with self.assertRaises(ValueError): desk.review(saved)
+            with self.assertRaises(ValueError): desk.publish_links({})
+            with self.assertRaises(ValueError): desk.review_links({'head':desk.head,'changes':{}})
+            with self.assertRaises(ValueError): desk.review_links({'head':desk.head,'changes':{**fixes,'d-old/toon':'d-not-in-guide'}})
+            proposal=desk.review_links({'head':desk.head,'changes':fixes})
+            self.assertEqual(proposal['count'],2)
+            self.assertNotIn(saved['private'],proposal['html'])
+            desk.publish_links({'review':proposal['review']})
+            latest=desk.sync()
+            self.assertFalse(latest['missing'])
+            self.assertEqual(latest['drafts'],[saved])
+            for old,new in zip(state['entries'],latest['entries']):
+                self.assertEqual(new,{**old,'targets':[fixes.get(x,x) for x in old['targets']]})
+            with self.assertRaises(ValueError): desk.publish_links({'review':proposal['review']})
 
     def test_stale_edits_and_preview(self):
         d=self.desk.save(draft())

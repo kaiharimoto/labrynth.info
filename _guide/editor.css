@@ -54,6 +54,12 @@ textarea{resize:vertical}
 .pair{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 38px;gap:10px;margin-top:20px}
 .private{background:var(--paper);padding:16px 20px}
 .private textarea{background:transparent;border:none;font-size:16px}
+#repairs{background:var(--paper);padding:20px;margin-bottom:34px;overflow-wrap:anywhere}
+#repairs h2{font:500 24px/1.25 Instrument,sans-serif;letter-spacing:-.02em}
+#repairs p{font-size:15px;margin-top:6px}
+#repairs label,#repairs button{margin-top:20px}
+#repairs small{display:block;margin:4px 0 10px}
+#repairs select{padding-inline:10px}
 .actions{margin-bottom:32px}
 #discard{color:var(--dim)}
 dialog{width:min(820px,95vw);padding:24px 32px;max-height:94dvh;background:white;color:inherit;border:1px solid var(--hair)}

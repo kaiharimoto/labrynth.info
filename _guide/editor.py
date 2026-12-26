@@ -76,7 +76,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == '/api/stop':
                     s.done=True
                     answer={'closed':True}
-                elif self.path in ('/api/save','/api/discard','/api/review','/api/publish'):
+                elif self.path in ('/api/save','/api/discard','/api/review','/api/publish',
+                                   '/api/review_links','/api/publish_links'):
                     answer=getattr(desk,self.path[5:])(doc)
                 else:
                     return self.send(404,b'Not found')
