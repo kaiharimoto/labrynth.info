@@ -1,0 +1,13 @@
+<script>
+document.addEventListener("error", function retryGuideImage(event) {
+  const image = event.target;
+  const attr = image.localName === "image" ? "href" : image.localName === "img" ? "src" : null;
+  if (!attr) return;
+  const url = image.getAttribute(attr);
+  if (!/^\/assets\/guide\/images\/[a-f0-9]{20}\.(?:jpg|webp|png)$/.test(url)) return;
+  setTimeout(() => {
+    if (image.isConnected && image.getAttribute(attr) === url) image.setAttribute(attr, url + "?retry=1");
+  }, 750);
+}, true);
+</script>
+<script defer src="/assets/guide/lovely-7b4c382981de5381.js" integrity="sha256-e0w4KYHeU4GA+ttep1c+V/ntyJAnDhFcDMS/HDSyEaY=" fetchpriority="high"></script>

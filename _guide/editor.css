@@ -51,7 +51,7 @@ textarea{resize:vertical}
 #cards>div span{flex:1}
 #cards button,#targets button,.pair button{min-width:38px;font-size:18px}
 #edit #references{margin-top:7px}
-.pair{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 38px;gap:10px;margin-top:20px}
+.pair{grid-template-columns:minmax(0,1.15fr) minmax(0,1.65fr) 38px;gap:10px;margin-top:20px}
 .private{background:var(--paper);padding:16px 20px}
 .private textarea{background:transparent;border:none;font-size:16px}
 #repairs{background:var(--paper);padding:20px;margin-bottom:34px;overflow-wrap:anywhere}

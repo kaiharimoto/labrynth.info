@@ -16,12 +16,14 @@ import time
 import unicodedata
 from pathlib import Path
 
+import edition
+
 from guide import (ADDRESS, ART_FILE, ENTRY_FILE, KINDS, OUTPUT, SITE, check,
                    entry_url, outputs, public_index, read, render, validate)
 
 REPO = 'https://github.com/kaiharimoto/labrynth.info.git'
 PUBLIC = ('kind', 'title', 'body', 'effective', 'targets', 'cards', 'links')
-BUILD = ('guide.py','navigation.css','navigation.js','updates.css','updates.js')
+BUILD = ('guide.py','navigation.css','navigation.js','updates.css','updates.js',*edition.TEMPLATE)
 
 
 def user_folder():
@@ -150,19 +152,24 @@ class Publication:
         for name in BUILD:
             (directory/'_guide'/name).write_bytes((SITE/'_guide'/name).read_bytes().replace(b'\r\n', b'\n'))
 
-    def push(self, head, content, key):
+    def push(self, head, content, key, *, edition_images=None):
         check(set(content)==set(OUTPUT) | {ENTRY_FILE},'Unexpected publication files.')
+        payloads={path:text.encode('utf-8') for path,text in content.items()}
+        for path,bits in (edition_images or {}).items():
+            edition.check_file(path,bits)
+            payloads[path]=bits
         check(self.fetch()==head, 'The site changed. Refresh and review this draft against the new guide.')
         with tempfile.TemporaryDirectory(dir=self.folder) as tmp:
             index = Path(tmp)/'index'
             self.git('read-tree',head,index=index)
-            for path, text in content.items():
-                blob = self.git('hash-object','-w','--stdin',data=text.encode('utf-8')).decode().strip()
+            for path, bits in payloads.items():
+                blob = self.git('hash-object','-w','--stdin',data=bits).decode().strip()
                 self.git('update-index','--add','--cacheinfo','100644,'+blob+','+path,index=index)
             tree = self.git('write-tree',index=index).decode().strip()
             commit = self.git('commit-tree',tree,'-p',head,'-m','Update the guide log: '+key).decode().strip()
         changed = set(self.git('diff','--name-only',head,commit).decode().splitlines())
-        check(changed and changed <= set(content) and ENTRY_FILE in changed,'No public changes to send.')
+        check(changed and changed <= set(payloads) and (ENTRY_FILE in changed or edition_images is not None),
+              'No public changes to send.')
         self.git('push','--quiet',self.repo,commit+':refs/heads/main')
         return commit
 
@@ -188,14 +195,27 @@ class Desk:
     def load(self,head):
         site = self.folder/head
         entries = json.loads(read(site/ENTRY_FILE))
-        targets,faces = public_index(site,read(site/'index.html'))
+        source=read(site/'index.html')
+        page,images=edition.package(source,lambda path:self.public.git('show',head+':'+path))
+        new_images={}
+        for name,bits in images.items():
+            if (site/name).exists():
+                check((site/name).read_bytes()==bits, 'A stored image changed. Check '+name)
+            else:
+                new_images[name]=bits
+        targets,faces = public_index(site,page)
         # A re-export can retire several chapter IDs at once. The desk must
         # still open. Accept those old IDs only while reading the snapshot,
         # never when rendering, reviewing or publishing an entry.
         retired = {key for item in entries for key in item.get('targets',[])
                    if isinstance(key,str) and key not in targets and re.fullmatch(r'd-[\w./-]+',key)}
         validate(entries,targets.keys() | retired,faces)
+        refresh=source!=page
+        if not retired and not refresh:
+            generated=outputs(site,entries,page=page)
+            refresh=any(text!=read(site/path) for path,text in generated.items())
         self.head,self.site,self.entries,self.targets,self.faces = head,site,entries,targets,faces
+        self.web_page,self.images,self.refresh,self.raw=page,new_images,refresh,source!=page
         self.pending.clear()
 
     def sync(self):
@@ -236,6 +256,7 @@ class Desk:
         drafts = sorted((json.loads(read(p)) for p in self.drafts.glob('*.json')),key=lambda x:x['saved'],reverse=True)
         missing=[e['id'] for e in self.entries if any(t not in self.targets for t in e['targets'])]
         return {'head':self.head, 'problem': self.last_problem, 'missing':missing, 'entries':self.entries,'targets':self.targets,
+                'refresh':self.refresh,'raw':self.raw,'pictures':len(self.images),
                 'cards':self.faces,'kinds':KINDS, 'today':dt.date.today().isoformat(), 'drafts':drafts}
 
     def save(self, doc):
@@ -276,6 +297,7 @@ class Desk:
 
     def prepare(self, doc):
         check(self.head and not self.last_problem,'Refresh before publishing. Your draft is saved privately.')
+        check(not self.refresh, 'Review the new guide export first. Your draft stays private.')
         data = doc['fields']
         # Strict allowlist: never serialize a draft into any public file.
         entry = {field:data[field] for field in PUBLIC if data.get(field)}
@@ -309,7 +331,7 @@ class Desk:
         """Only move retired destinations. All public copy, dates and permalinks stay put."""
         check(self.head and not self.last_problem, 'Refresh the guide before repairing links.')
         old = {t for e in self.entries for t in e['targets'] if t not in self.targets}
-        check(old and isinstance(changes,dict) and set(changes)==old
+        check((old or self.refresh) and isinstance(changes,dict) and set(changes)==old
               and all(isinstance(v,str) and v in self.targets for v in changes.values()),
               'Choose a current passage for each retired link.')
         items, repaired = [], []
@@ -319,9 +341,9 @@ class Desk:
                 entry={**entry, 'targets':links}
                 repaired.append(entry)
             items.append(entry)
-        content=outputs(self.site,items)
-        content[ENTRY_FILE]=pretty(items)
-        return repaired,content
+        content=outputs(self.site,items,page=self.web_page,images=self.images)
+        content[ENTRY_FILE]=pretty(items) if repaired else read(self.site/ENTRY_FILE)
+        return repaired or items,content
 
     def review_links(self, doc):
         check(self.head==doc.get('head'), 'The guide changed. Refresh before replacing links.')
@@ -339,9 +361,9 @@ class Desk:
                   'Review the updated links before publishing.')
             repaired,content=self.prepare_links(proof[2])
             check(digest(content)==proof[3], 'The preview changed. Review the updated links again.')
-            commit=self.public.push(self.head,content,'restore guide links')
+            commit=self.public.push(self.head,content,'refresh published guide links',edition_images=self.images)
             self.last_problem='The links were sent. Refresh before publishing again.'
-            return {'url':entry_url(repaired[0]),'commit':commit}
+            return {'url':ADDRESS if self.refresh else entry_url(repaired[0]),'commit':commit}
 
     def review(self, doc):
         saved = self.latest(doc)

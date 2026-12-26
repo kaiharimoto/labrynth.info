@@ -51,6 +51,9 @@ class Handler(BaseHTTPRequestHandler):
             file=APP/STATIC[name]
         elif self.server.desk.site and re.fullmatch(r'/assets/guide/images/[a-f0-9]{20}\.(?:jpg|webp|png)',name):
             file=self.server.desk.site/name[1:]
+            if name[1:] in self.server.desk.images:
+                data=self.server.desk.images[name[1:]]
+                return self.send(200,data,mimetypes.guess_type(file)[0] or 'application/octet-stream')
         if file and file.is_file():
             kinds={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8',
                    '.css':'text/css; charset=utf-8','.woff2':'font/woff2'}

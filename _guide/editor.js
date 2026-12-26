@@ -218,7 +218,7 @@
     $('links').replaceChildren();
     (note.fields.links||[]).forEach(linkRow);
     $('discard').disabled = !note.key;
-    $('review').disabled = !!data.problem || data.missing.length>0;
+    $('review').disabled = !!data.problem || data.missing.length>0 || data.refresh;
     say(note.key?'Saved on this computer':'',false,'saved');
     displayList();
     ui.hidden = false;
@@ -286,7 +286,16 @@
         missing.get(id).push(entry.title);
       }
     }
-    $('repairs').hidden=missing.size===0;
+    $('repairs').hidden=missing.size===0 && !data.refresh;
+    $('repairs-title').textContent=data.refresh?'Finish the new guide export':'Restore guide links';
+    const details=[];
+    if (data.raw) details.push('Restore the X and Discord previews and load the artwork separately.');
+    if (data.pictures) details.push('Add '+data.pictures+(data.pictures===1?' new image':' new images')+' to the website.');
+    if (data.refresh) details.push('Refresh the Updates link, chapter names and RSS feed without announcing a new entry.');
+    if (missing.size) details.push('Choose new destinations for the retired passages below.');
+    details.push('The update text and dates stay the same.');
+    $('repairs').querySelector('p').textContent=details.join(' ');
+    $('check-links').textContent=data.refresh?'Review changes →':'Review links →';
     $('check-links').disabled=!!data.problem;
     for (const [id,titles] of missing) {
       const label=node('label',titles.join(' · '));
@@ -332,15 +341,14 @@
   $('refresh').onclick=()=>run(async()=>{if (note) await flush(); await sync(note?.key);});
   function openProof(result, links=false) {
     proof={...result, links};
-    $('proof-title').textContent=links?'Updated links':'Public preview';
-    $('where').textContent=links?
-      'Only links will change in '+result.count+(result.count===1?' update.':' updates.'):
-      proof.date+' · '+proof.url;
+    $('proof-title').textContent=links?(data.refresh?'Guide export':'Updated links'):'Public preview';
+    $('where').textContent=links ? (data.refresh ? $('repairs').querySelector('p').textContent :
+      'Only links will change in '+result.count+(result.count===1?' update.':' updates.')) : proof.date+' · '+proof.url;
     $('proof').classList.remove('compact');
     $('phone').setAttribute('aria-pressed','false');
     $('preview').srcdoc=proof.html;
     $('publish').disabled=$('back').disabled=false;
-    $('publish').textContent=links?'Publish links':note.source?'Publish revision':'Publish update';
+    $('publish').textContent=links?(data.refresh?'Publish changes':'Publish links'):note.source?'Publish revision':'Publish update';
     say('',false,'sending');
     $('proof').showModal();
   }
@@ -373,7 +381,7 @@
     $('publish').disabled=$('back').disabled=true;
     say(proof.links?'Sending the reviewed links…':'Sending the reviewed entry…',false,'sending');
     let receipt;
-    const keep=proof.links?note.key:null;
+    const keep=proof.links?note.key:null, guide=proof.links && data.refresh;
     try {
       receipt=proof.links ? await api('publish_links',{review:proof.review}) :
         await api('publish',{key:note.key,revision:note.revision,review:proof.review});
@@ -386,7 +394,7 @@
     try {await sync(keep);} catch {
       ui.hidden=true;
     }
-    const link=node('a','Open the update ↗');
+    const link=node('a',guide?'Open the updates page ↗':'Open the update ↗');
     link.href=receipt.url;
     link.target='_blank';
     link.rel='noreferrer';

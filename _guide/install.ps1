@@ -20,6 +20,7 @@ if ((Test-Path -LiteralPath $shortcut) -and ($link.Arguments -ne ('"' + $target 
 }
 $files = @(
   '_guide\guide.py','_guide\desk.py','_guide\editor.py','_guide\editor.html','_guide\editor.css','_guide\editor.js',
+  '_guide\edition.py','_guide\artwork.txt','_guide\social.txt',
   '_guide\navigation.js','_guide\navigation.css','_guide\updates.js','_guide\updates.css',
   'assets\updates\instrument-medium.woff2','assets\updates\instrument-regular.woff2','assets\updates\OFL.txt',
   'favicon.ico','favicon.svg'

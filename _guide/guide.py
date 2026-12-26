@@ -21,6 +21,8 @@ from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+import edition as web_edition
+
 SITE = Path(__file__).resolve().parent.parent
 ORIGIN = 'https://labrynth.info'
 ADDRESS = ORIGIN + '/updates/'
@@ -340,8 +342,9 @@ def install(site, page, latest):
     return page
 
 
-def outputs(site=SITE, items=None):
-    page = read(site/'index.html')
+def outputs(site=SITE, items=None, *, page=None, images=None):
+    if page is None:
+        page = read(site/'index.html')
     targets, faces = public_index(site,page)
     if items is None:
         items = json.loads(read(site/ENTRY_FILE))
@@ -350,7 +353,7 @@ def outputs(site=SITE, items=None):
     for item in items:
         for cid in item.get('cards', []):
             src = faces[cid]['src']
-            check((site/src[1:]).is_file(), 'Missing card art: '+src)
+            check((site/src[1:]).is_file() or src[1:] in (images or {}), 'Missing card art: '+src)
             archive[cid] = faces[cid]
     return dict(zip(OUTPUT, (install(site, page, items[0]), render(site, items, targets, faces), feed(items,targets),
                               json.dumps(archive, ensure_ascii=False, indent=2, sort_keys=True) + '\n')))
@@ -363,7 +366,18 @@ def main():
     mode.add_argument('--build', action='store_true')
     opt = parser.parse_args()
     changed = []
-    for name, content in outputs().items():
+    page, pictures = web_edition.package(read(SITE/'index.html'),lambda name:(SITE/name).read_bytes())
+    rendered = outputs(page=page, images=pictures)
+    for name, data in pictures.items():
+        path = SITE/name
+        if path.exists():
+            check(path.read_bytes()==data, 'Check the existing image at '+name)
+        else:
+            changed.append(name)
+            if opt.build:
+                path.parent.mkdir(exist_ok=True,parents=True)
+                path.write_bytes(data)
+    for name, content in rendered.items():
         path = SITE/name
         if not path.exists() or read(path)!=content:
             changed.append(name)

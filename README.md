@@ -24,6 +24,9 @@ the browser. The date and ID of the last edition seen are kept locally when stor
    Python 3.10 or newer and Git are required. The desk uses the computer's existing GitHub access.
 2. Start a draft when a card, deck, list, ruling or result changes a decision. Record unfinished tests
    in **Working notes**. The editor saves even incomplete drafts locally. Refresh after the guide changes.
+   If Neue published a fresh single-file export, the **Finish the new guide export** panel restores
+   Updates, the web-sized guide and the approved social preview. Check it, then choose **Publish changes**.
+   This step works on the already published guide. It keeps draft text private and adds no announcement.
 3. Give the change a short headline. Say what changed, why and what it means in a game. Use **Effective date**
    when a ban list or format starts on a different date. Link to the exact revised sections. Add up to three
    cards from the public guide, a primary source or a timestamp when they help.
@@ -62,8 +65,12 @@ python _guide/test_guide.py
 ```
 
 Check chapter jumps, the phone layout, the cover, the deck download and the approved social preview.
-The history builder leaves the export's existing game, artwork and social metadata in place. A raw
-single-file export still needs the site's usual optimization and social preview before public use.
+The builder keeps packaged editions intact. For a fresh single-file export, it verifies the approved
+cover files and the original artwork script, restores social tags and separates the images from the page.
+The package must be reversible to the source byte for byte. A changed artwork script or custom social
+metadata needs a separate review. Include newly created card images in the same commit as the guide.
+In the desk, the action appears only for a changed export. A fresh edition with a typo fix can be
+prepared without a new log entry. Reread the finished page after deployment.
 The tests publish to a disposable local repository. Production is never used as a sandbox.
 
 `privacy.html`, `terms.html` and `style.css` are Neue Master Tool's privacy policy and terms, copied from

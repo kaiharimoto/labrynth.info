@@ -1,5 +1,6 @@
 """Offline checks. These use a disposable repository, never a real remote."""
 import json
+import base64
 import os
 import subprocess
 import tempfile
@@ -7,7 +8,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from desk import Desk
+import edition
+from desk import BUILD, Desk
 from guide import ADDRESS, ART_FILE, ENTRY_FILE, MARKS, SITE, feed, install, outputs, public_index, read, validate
 
 
@@ -17,13 +19,13 @@ def git(folder, *args):
     return subprocess.check_output(['git','-C',str(folder),*args],env=env,stderr=subprocess.PIPE)
 
 
-def fixture(folder,retired=None):
+def fixture(folder,retired=None,export=None,omit=''):
     # Include only this feature's sources, the guide and enough public art to exercise the full path.
     repo = folder/'website'
     repo.mkdir()
     git(repo,'init','--quiet','--initial-branch=main')
     for name in ['index.html','updates/index.html','updates/feed.xml',ENTRY_FILE,ART_FILE,'favicon.svg',
-                 *['_guide/'+x for x in ('navigation.css','navigation.js','updates.js','updates.css','guide.py')],
+                 *['_guide/'+x for x in BUILD],
                  'assets/updates/instrument-medium.woff2','assets/updates/instrument-regular.woff2']:
         dest = repo/name
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -33,7 +35,14 @@ def fixture(folder,retired=None):
         for index,key in enumerate(retired):
             items[index]['targets'][0]=key
         (repo/ENTRY_FILE).write_text(json.dumps(items),encoding='utf8')
+    if export:
+        (repo/'index.html').write_bytes(export.encode('utf-8'))
+        for name in [*edition.COVERS,edition.ART]:
+            out=repo/name
+            out.parent.mkdir(parents=True,exist_ok=True)
+            out.write_bytes((SITE/name).read_bytes())
     for image in (SITE/'assets/guide/images').iterdir():
+        if image.name==omit: continue
         if image.suffix not in ('.jpg','.webp','.png'): continue
         dest = repo/'assets/guide/images'/image.name
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -99,6 +108,29 @@ class Site(unittest.TestCase):
         self.assertIn('&lt;script&gt;',result['updates/index.html'])
         self.assertNotIn('<script>leak()',ET.fromstring(feed([item],self.targets)).findtext('./channel/item/description'))
 
+    def test_packaging_only_recognised_exports(self):
+        def asset(name):
+            return (SITE/name).read_bytes()
+        images=[]
+        for i,path in enumerate(sorted((SITE/'assets/guide/images').glob('*.jpg'))[:7]):
+            encoded=base64.b64encode(path.read_bytes()).decode()
+            images.append(f'<image id="p{i}" href="data:image/jpeg;base64,{encoded}"/>')
+        sample=('<meta name="neue-site" content="1"><meta property="og:type" content="article">'
+                '<meta property="og:url" content="https://labrynth.info/">'
+                '<meta http-equiv="Content-Security-Policy" content="frame-src https://play.labrynth.info; '
+                "img-src data: blob:; script-src 'unsafe-inline' data: blob:;"+'">'
+                '<title>Raise Moon Labrynth · Player’s guide</title><div id="guide-component"></div>'
+                +''.join(images)+'<script>'+read(SITE/edition.ART)+'</script>')
+        page,pictures=edition.package(sample,asset)
+        self.assertEqual(len(pictures),len(images))
+        self.assertIn('name="twitter:image"',page)
+        self.assertIn('integrity="sha256-',page)
+        self.assertTrue(all(asset(k)==v for k,v in pictures.items()))
+        self.assertEqual(edition.package(page,asset),(page,{}))
+        for bad in [sample.replace('</script>','x</script>'),'<link rel="canonical">'+sample]:
+            with self.assertRaises(ValueError): edition.package(bad,asset)
+        with self.assertRaises(ValueError): edition.package(sample,lambda n:b'unapproved')
+
 
 class PrivateDesk(unittest.TestCase):
     @classmethod
@@ -144,6 +176,28 @@ class PrivateDesk(unittest.TestCase):
             for old,new in zip(state['entries'],latest['entries']):
                 self.assertEqual(new,{**old,'targets':[fixes.get(x,x) for x in old['targets']]})
             with self.assertRaises(ValueError): desk.publish_links({'review':proposal['review']})
+
+    def test_restore_navigation_after_export_without_posting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            original=read(SITE/'index.html')
+            # Strip exactly the inserted tags. The original export's CRLF
+            # after the title belongs to the source, not the inserted line.
+            start=original.index('\n<meta name="guide-edition"')
+            end=original.index('>',original.index('type="application/rss+xml"',start))+1
+            export=original[:start]+original[end:]
+            desk=local(folder/'private',fixture(folder,export=export))
+            self.assertTrue(desk.state()['refresh'])
+            saved=desk.save(draft())
+            with self.assertRaises(ValueError): desk.review(saved)
+            proposal=desk.review_links({'head':desk.head,'changes':{}})
+            desk.publish_links({'review':proposal['review']})
+            after=desk.sync()
+            self.assertFalse(after['refresh'])
+            self.assertEqual(after['drafts'],[saved])
+            self.assertTrue(read(desk.site/'index.html')==original)
+            self.assertEqual(read(desk.site/ENTRY_FILE),read(SITE/ENTRY_FILE))
+            self.assertEqual(read(desk.site/'updates/feed.xml'),read(SITE/'updates/feed.xml'))
 
     def test_stale_edits_and_preview(self):
         d=self.desk.save(draft())
