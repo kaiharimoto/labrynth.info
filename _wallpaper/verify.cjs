@@ -6,6 +6,8 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const sharp=require('sharp');
+const {pngTiles,original}=require('./png-tiles.cjs');
+const {compare}=require('./comparison.cjs');
 const master=path.resolve(process.argv[2]), root=path.resolve(process.argv[3]);
 const web=path.resolve(__dirname,'..','wallpaper');
 const data=JSON.parse(fs.readFileSync(path.join(web,'files.js'),'utf8').split(' = ')[1].trim().slice(0,-1));
@@ -51,9 +53,18 @@ async function verify(file){
 }
 (async()=>{
   sharp.cache(false);sharp.concurrency(2);
-  assert.equal(await sha(master),data.files.at(-1).sha256);
-  assert.equal(data.files.length,8);
+  const jpeg=data.files.filter(f=>!f.png);
+  assert.equal(await sha(master),jpeg.at(-1).sha256);
+  assert.equal(jpeg.length,8);
+  assert.equal(data.files.length,9);
+  assert.equal(data.zoom,11);
+  const png=path.join(root,original.name);
+  assert.equal(fs.readFileSync(png+'.sha256','utf8').trim(),original.sha256+'  '+original.name);
+  assert.equal(fs.readFileSync(path.join(root,'SHA256SUMS.txt'),'utf8').trim(),jpeg.map(f=>f.sha256+'  '+f.name).join('\n'));
   let total=0;
-  for(const file of data.files)total+=await verify(file);
-  console.log(total,'tiles checked without pixel differences');
+  for(const file of jpeg)total+=await verify(file);
+  assert.equal(total,676);
+  console.log(total,'JPEG tiles checked without pixel differences');
+  await compare(png,true);
+  await pngTiles(png,true);
 })().catch(e=>{console.error(e);process.exitCode=1});

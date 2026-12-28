@@ -71,6 +71,16 @@ window.wallpaper = {
       "sha256": "b60de93da3b063481c80272f6e7aa7712f9a03992a71bb7e8c682c7e8374b4d2",
       "step": 792,
       "view": 1728
+    },
+    {
+      "name": "Labrynth-19008x12672.png",
+      "w": 19008,
+      "h": 12672,
+      "depth": 16,
+      "size": 1211387669,
+      "sha256": "57c21215abf5f46b3a333f67d25760a8a07a7e281d8edec22408e8cbaf8e9f1e",
+      "step": 792,
+      "png": true
     }
   ],
   "release": "https://github.com/kaiharimoto/labrynth.info/releases/download/wallpaper-01/",
@@ -87,5 +97,12 @@ window.wallpaper = {
       0.5134680134680135,
       0.6628787878787878
     ]
+  ],
+  "zoom": 11,
+  "levels": [
+    2376,
+    4752,
+    9504,
+    19008
   ]
 };

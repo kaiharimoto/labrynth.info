@@ -1,7 +1,7 @@
 'use strict';
-// The overview remains usable while the visible JPEG tiles arrive.
+// The overview remains usable while the visible tiles arrive.
 // Positions are fractions of the full frame. Zoom is relative to "Fit".
-window.createPhotoViewer = function(files, initial) {
+window.createPhotoViewer = function(files, initial, detailZoom, levels) {
   const byId = id => document.getElementById(id);
   const viewer = byId('viewer'), stage = byId('stage'), photo = byId('photo');
   const canvas = byId('zoomed'), context = canvas.getContext('2d', {alpha:false});
@@ -14,8 +14,14 @@ window.createPhotoViewer = function(files, initial) {
   let expanded = false, pixelMode = false, mouse, finger, suppressClick = -300;
   let frame = 0, delay = 0, todo = [], needed = new Set(), retry;
   const smallScreen = matchMedia('(pointer: coarse)');
-  const key = (f,i,j) => f.w + '/' + i + '-' + j;
-  const maxScale = () => Math.max(4,files[selected].w * 3/fw);
+  const jpeg=files.filter(f=>!f.png);
+  const png=levels.map(w=>({w,h:w/aspect,png:true,step:files.find(f=>f.png).step}));
+  const key = (f,i,j) => (f.png?'png/':'') + f.w + '/' + i + '-' + j;
+  const largest=Math.max(...files.map(f=>f.w));
+  // Limit zoom by the photograph, not the selected download. Switching to a
+  // small file can reveal softness without altering the current composition.
+  const maxScale = () => Math.max(detailZoom,largest * 3/fw);
+  let presented='';
 
   function message(s) {
     if (notice.textContent !== s) notice.textContent=s;
@@ -73,7 +79,7 @@ window.createPhotoViewer = function(files, initial) {
     keepInBounds(); schedule(0);
   }
   function detail(point) {
-    zoomTo(files[selected].w/files[selected].view,width/2,height/2,point);
+    zoomTo(detailZoom,width/2,height/2,point);
   }
   function pan(dx,dy) {
     u-=dx/(fw*z); v-=dy*aspect/(fw*z);
@@ -108,7 +114,8 @@ window.createPhotoViewer = function(files, initial) {
     }
   }
   function coverTiles(f,rect) {
-    const {x,y,w,h}=rect, dx=f.w<2880?f.w:f.step,dy=f.w<2880?f.h:f.step;
+    const whole=!f.png && f.w<2880;
+    const {x,y,w,h}=rect, dx=whole?f.w:f.step,dy=whole?f.h:f.step;
     const l=Math.max(0,Math.floor(-x*f.w/(w*dx)));
     const r=Math.min(Math.ceil(f.w/dx),Math.ceil((canvas.width-x)*f.w/(w*dx)));
     const t=Math.max(0,Math.floor(-y*f.h/(h*dy)));
@@ -121,7 +128,7 @@ window.createPhotoViewer = function(files, initial) {
       const id=key(f,i,j);
       out.push({id,x:left,y:top,w:right-left,h:bottom-top,
         distance:Math.hypot(left+right-canvas.width,top+bottom-canvas.height),
-        url:f.w<2880?'./preview/'+f.w+'.jpg':'./tiles/'+id+'.jpg'});
+        url:whole?'./preview/'+f.w+'.jpg':'./tiles/'+id+(f.png?'.webp':'.jpg')});
     }
     return out;
   }
@@ -140,6 +147,8 @@ window.createPhotoViewer = function(files, initial) {
     const overview=photo.complete && photo.naturalWidth>0;
     if(z===1 && file.w>1920 && overview) {
       canvas.hidden=true;
+      presented='';
+      stage.removeAttribute('aria-busy');
       needed.clear(); todo=[]; message('');
       return;
     }
@@ -151,22 +160,33 @@ window.createPhotoViewer = function(files, initial) {
     if(canvas.height!==ch) canvas.height=ch;
     const w=Math.round(fw*z*d),h=Math.round(w/aspect);
     const rect={x:Math.round(cw/2-w*u),y:Math.round(ch/2-h*v),w,h};
-    context.fillStyle=expanded?'#10110f':'#f4f4f3';
-    context.fillRect(0,0,cw,ch);
-    context.imageSmoothingEnabled=true;
-    context.imageSmoothingQuality='medium';
-    if(overview) context.drawImage(photo,rect.x,rect.y,w,h);
-    canvas.hidden=false;
-    let level=files.findIndex(f=>f.w>=w*.98);
-    if(level<0 || level>selected || pixelMode || file.w<=1920)level=selected;
-    if(z>1 && !pixelMode && level<2 && selected>1 && overview)level=-1;
-    const tiles=level<0?[]:coverTiles(files[level],rect);
+    const pyramid=file.png?png:jpeg;
+    const top=file.png?png.length-1:selected;
+    let level=pyramid.findIndex(f=>f.w>=w*.98);
+    if(level<0 || level>top || pixelMode || file.w<=1920)level=top;
+    if(!file.png && z>1 && !pixelMode && level<2 && top>1 && overview)level=-1;
+    const tiles=level<0?[]:coverTiles(pyramid[level],rect);
     needed=new Set(tiles.map(t=>t.id));
-    if(tiles.some(t=>!cache.has(t.id))){
-      // Keep the last decoded, lower resolution image visible through a zoom.
-      for(let i=Math.max(2,level-2);i<level;i++) drawReady(coverTiles(files[i],rect));
+    const waiting=tiles.some(t=>!cache.has(t.id));
+    const missing=tiles.some(t=>errors.get(t.id)>=2);
+    const view=[cw,ch,rect.x,rect.y,w,h,expanded].join('/');
+    // Keep a registered frame during a switch. Compare complete files instead
+    // of flashing a soft overview or a patchwork of formats between stops.
+    if(!waiting || missing || presented!==view){
+      context.fillStyle=expanded?'#10110f':'#f4f4f3';
+      context.fillRect(0,0,cw,ch);
+      context.imageSmoothingEnabled=true;
+      context.imageSmoothingQuality='medium';
+      if(overview)context.drawImage(photo,rect.x,rect.y,w,h);
+      canvas.hidden=false;
+      if(waiting) {
+        for(let i=Math.max(file.png?0:2,level-2);i<level;i++) drawReady(coverTiles(pyramid[i],rect));
+      }
+      drawReady(tiles);
+      presented=waiting?'':view;
     }
-    drawReady(tiles);
+    if(waiting && !missing)stage.setAttribute('aria-busy','true');
+    else stage.removeAttribute('aria-busy');
     const maxCache=Math.max(smallScreen.matches?13:27,tiles.length+5);
     for(const id of cache.keys()){
       if(cache.size<=maxCache)break;
@@ -177,7 +197,6 @@ window.createPhotoViewer = function(files, initial) {
         .sort((a,b)=>a.distance-b.distance);
       fillQueue();
     }
-    const missing=tiles.some(t=>errors.get(t.id)>=2);
     message(missing?'Detail unavailable. Tap to retry.':'');
   }
   function retryTiles() {errors.clear(); schedule(0)}
@@ -186,8 +205,8 @@ window.createPhotoViewer = function(files, initial) {
   photo.addEventListener('load',queuePaint);
   photo.addEventListener('error',()=>schedule(0));
   function setFile(index){
+    if(files[index].w!==files[selected].w)pixelMode=false;
     selected=index;
-    if(pixelMode) z=files[selected].w/fw;
     keepInBounds();schedule(105);
   }
   // Immersive view also works in phone browsers without a fullscreen API.

@@ -1,5 +1,5 @@
 'use strict';
-// Usage: node _wallpaper/build.cjs SOURCE.jpg DOWNLOAD_DIR
+// Usage: node _wallpaper/build.cjs SOURCE.jpg DOWNLOAD_DIR [SOURCE.png]
 // SHARP encodes each smaller file from the same full source. JPEGTRAN splits
 // those files at MCU boundaries, so a zoom never adds a JPEG generation.
 const fs = require('node:fs');
@@ -7,8 +7,12 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const sharp = require('sharp');
+const {checkPng,pngTiles,original:lossless} = require('./png-tiles.cjs');
+const {compare} = require('./comparison.cjs');
 const input = path.resolve(process.argv[2]);
 const downloads = path.resolve(process.argv[3]);
+const png = path.join(downloads,lossless.name);
+const pngInput = path.resolve(process.argv[4] && !process.argv[4].startsWith('--')?process.argv[4]:png);
 const web = path.resolve(__dirname, '..', 'wallpaper');
 const jt = process.env.JPEGTRAN || 'jpegtran';
 const widths = [1440, 1920, 2880, 3840, 5760, 7680, 11520, 19008];
@@ -42,24 +46,17 @@ function split(file,entry) {
   }
   fs.unlinkSync(strip);
 }
-async function lightDetails(files) {
-  // Keep the detailed samples responsive even on the smallest phones.
-  // The larger lossless insets remain available for pixel verification.
-  for (const f of files) {
-    if (f.view <= 768) continue;
-    for (const i of foci.keys()) {
-      const base=path.join(web,'detail',f.w+'-'+i);
-      await photo(base+'.jpg').resize({width:768,kernel:sharp.kernel.lanczos3,fastShrinkOnLoad:false})
-        .webp({quality:94,effort:5,smartSubsample:true}).toFile(base+'.webp');
-    }
-  }
-}
 async function make() {
   sharp.cache(false);
   sharp.concurrency(2);
   if(await sha(input)!==sourceId) throw Error('Wallpaper 01 requires its verified original');
-  if(downloads.startsWith(path.resolve(web,'..')+path.sep)) throw Error('Store downloads outside the site tree');
+  const relative=path.relative(path.resolve(web,'..'),downloads);
+  if(!path.isAbsolute(relative) && !relative.startsWith('..'+path.sep)) throw Error('Store downloads outside the site tree');
+  await checkPng(pngInput);
   folder(downloads);
+  if(!fs.existsSync(png)) fs.copyFileSync(pngInput,png,fs.constants.COPYFILE_EXCL);
+  await checkPng(png);
+  fs.writeFileSync(png+'.sha256',lossless.sha256+'  '+lossless.name+'\n');
   folder(web);
   const detail = folder(path.join(web,'detail'));
   const files = [];
@@ -68,11 +65,13 @@ async function make() {
     const original=w===19008;
     const name='Labrynth-'+w+'x'+h+'.jpg';
     const file=path.join(downloads,name);
-    if (original && !detailOnly) fs.copyFileSync(input,file);
-    else if(!detailOnly) await photo().resize({width:w,height:h,fit:'fill',kernel:sharp.kernel.lanczos3,fastShrinkOnLoad:false})
+    if (original && !detailOnly && !fs.existsSync(file)) fs.copyFileSync(input,file,fs.constants.COPYFILE_EXCL);
+    else if(!original && !detailOnly) await photo().resize({width:w,height:h,fit:'fill',kernel:sharp.kernel.lanczos3,fastShrinkOnLoad:false})
       .toColourspace('srgb').jpeg({quality:94,chromaSubsampling:'4:4:4',optimiseCoding:true,progressive:false}).toFile(file);
     const info=await photo(file).metadata();
     if(info.width!==w || info.height!==h || info.chromaSubsampling!=='4:4:4') throw Error(name);
+    // Oversized JPEG block-aligned source insets. The visible field is always
+    // 11x and is calculated in comparison.cjs independently of these bounds.
     const view=16*Math.round(w/(4+files.length)/16);
     const entry={w,h,name,size:fs.statSync(file).size,sha256:await sha(file),step:original?792:768,view};
     if(original && entry.sha256!==sourceId) throw Error('Original changed');
@@ -86,8 +85,7 @@ async function make() {
   const hashList=files.map(e=>e.sha256+'  '+e.name+'\n').join('');
   fs.writeFileSync(path.join(downloads,'SHA256SUMS.txt'),hashList);
   const details={files,release,foci:foci.map(([a,b])=>[a/19008,b/12672])};
-  await lightDetails(files);
-  fs.writeFileSync(path.join(web,'files.js'),'window.wallpaper = '+JSON.stringify(details,null,2)+';\n');
+  await compare(png,false,details);
   if(detailOnly) return;
   const preview=folder(path.join(web,'preview'));
   for(const width of [768,1440,2160,2880]){
@@ -104,5 +102,6 @@ async function make() {
       console.log('Tiles ready',f.w);
     } else fs.copyFileSync(path.join(downloads,f.name),path.join(preview,f.w+'.jpg'));
   }
+  await pngTiles(png);
 }
 make().catch(e=>{console.error(e);process.exitCode=1});
