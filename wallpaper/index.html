@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Labrynth wallpaper by kai</title>
+<meta name="description" content="A fireside portrait of Lovely Labrynth. Zoom in and download the photograph in eight sizes, up to the original 19,008 × 12,672 pixels.">
+<link rel="canonical" href="https://labrynth.info/wallpaper/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:site_name" content="labrynth.info">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://labrynth.info/wallpaper/">
+<meta property="og:title" content="Labrynth wallpaper by kai">
+<meta property="og:description" content="Zoom in and download the photograph in eight sizes, up to the 241-megapixel original.">
+<meta property="og:image" content="https://labrynth.info/wallpaper/preview/share-01.jpg">
+<meta property="og:image:secure_url" content="https://labrynth.info/wallpaper/preview/share-01.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Lovely Labrynth on a blue sofa beside a glowing fireplace, a plush and four Labrynth cards.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Labrynth wallpaper by kai">
+<meta name="twitter:description" content="Eight sizes, up to the original 19,008 × 12,672 pixels.">
+<meta name="twitter:image" content="https://labrynth.info/wallpaper/preview/x-01.jpg">
+<meta name="twitter:image:alt" content="Lovely Labrynth on a blue sofa beside a miniature fireplace, a plush and four cards.">
+<link rel="preload" href="/assets/updates/instrument-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/updates/instrument-medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./wallpaper.css">
+<script src="./files.js" defer></script>
+<script src="./viewer.js" defer></script>
+<script src="./wallpaper.js" defer></script>
+</head>
+<body>
+<header class="mast">
+  <a class="home" href="/" aria-label="labrynth.info, Player’s guide"><img src="/favicon.svg" width="33" height="33" alt="">labrynth.info</a>
+  <div class="menu">
+    <a class="guide" href="/">Player’s guide</a>
+    <button type="button" class="copy enhanced" id="copy" aria-label="Copy wallpaper link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-4 8-2 2a4.2 4.2 0 0 1-6-6l4-4a4.2 4.2 0 0 1 6 0m0-2 2-2a4.2 4.2 0 0 1 6 6l-4 4a4.2 4.2 0 0 1-6 0"/></svg>
+      <span aria-live="polite">Copy link</span>
+    </button>
+  </div>
+</header>
+<main>
+  <div class="title">
+    <h1>Labrynth</h1>
+    <p>Wallpaper by kai</p>
+  </div>
+  <section class="viewer" id="viewer" aria-label="Photograph">
+    <div class="stage" id="stage">
+      <picture>
+        <source type="image/webp" srcset="./preview/768.webp 768w, ./preview/1440.webp 1440w, ./preview/2160.webp 2160w, ./preview/2880.webp 2880w" sizes="(max-width: 859px) 100vw, 65vw">
+        <img id="photo" alt="Lovely Labrynth reclining on a blue sofa beside a fireplace. A matching plush and four cards stand in front." src="./preview/1440.jpg" width="1440" height="960" fetchpriority="high" draggable="false">
+      </picture>
+      <canvas id="zoomed" hidden aria-hidden="true"></canvas>
+      <p id="notice" role="status" hidden></p>
+    </div>
+    <div class="controls enhanced">
+      <div class="zoom">
+        <button type="button" id="minus" title="Zoom out" aria-label="Zoom out" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+        <button type="button" id="fit" title="Fit the whole photograph" aria-label="Fit the whole photograph">Fit</button>
+        <button type="button" id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+        <button type="button" id="actual" title="View at actual size" aria-label="View at actual size">1:1</button>
+      </div>
+      <button type="button" id="expand" aria-label="Full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="enlarge" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="shrink" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m16 0h-5v5"/></svg>
+        <span>Full screen</span>
+      </button>
+    </div>
+  </section>
+  <section id="options" aria-label="Choose a wallpaper size">
+    <div class="details enhanced">
+      <button type="button" class="sample" id="sample" title="See this detail in the photograph" aria-label="Zoom to this detail">
+        <img src="./detail/19008-0.webp" width="768" height="384" alt="" draggable="false" id="crop" fetchpriority="low">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6M7 10h6m-3 3V7"/></svg>
+      </button>
+      <div class="detailnav">
+        <span id="detail-title">11× detail</span>
+        <div>
+          <button type="button" id="prev" aria-label="Previous detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button type="button" id="next" aria-label="Next detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="selection">
+      <div class="readout">
+        <label for="size">Resolution</label>
+        <output id="resolution" for="size">19,008 × 12,672 px</output>
+      </div>
+      <div class="slider enhanced">
+        <div class="rail" aria-hidden="true"><div id="fill"></div><div id="ticks"></div></div>
+        <input type="range" min="0" max="7" value="7" step="1" id="size" aria-describedby="slider-help">
+      </div>
+      <div class="limits enhanced">
+        <button type="button" data-step="0">Small</button>
+        <button type="button" data-step="7">Original</button>
+      </div>
+      <span class="sr" id="slider-help">Choose one of eight JPEG sizes. All include the entire photograph. The detail shows a closer look at the selected file. Choose one to one in the photo controls for actual pixels.</span>
+    </div>
+    <a class="download" id="download" href="https://github.com/kaiharimoto/labrynth.info/releases/download/wallpaper-01/Labrynth-19008x12672.jpg" download="Labrynth-19008x12672.jpg">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <span id="action">Download original</span><span id="bytes">99.4 MB</span>
+    </a>
+  </section>
+</main>
+</body>
+</html>
