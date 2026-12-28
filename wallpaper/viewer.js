@@ -145,7 +145,9 @@ window.createPhotoViewer = function(files, initial, detailZoom, levels) {
     if(!fw)return;
     const file=files[selected];
     const overview=photo.complete && photo.naturalWidth>0;
-    if(z===1 && file.w>1920 && overview) {
+    // A pending overview is not a failed overview. Leave bandwidth for it on
+    // slow connections. A real image error still falls back to visible tiles.
+    if(z===1 && (!photo.complete || (file.w>1920 && overview))) {
       canvas.hidden=true;
       presented='';
       stage.removeAttribute('aria-busy');
